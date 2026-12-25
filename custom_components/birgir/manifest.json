@@ -4,10 +4,17 @@
   "after_dependencies": [
     "frontend"
   ],
+  "categories": [
+    "weather_alerts.public_warnings",
+    "local_services"
+  ],
   "codeowners": [
     "@birger-nl"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "http"
   ],
@@ -16,5 +23,5 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/birger-nl/birgir-homeassistant/issues",
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

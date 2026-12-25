@@ -53,7 +53,7 @@ class NieuweMelding(BirgirEntity, EventEntity):
     @callback
     def _signal(self, melding: Melding, extra: dict[str, Any]) -> None:
         self._code = melding["code"]
-        self._details = summary(melding)
+        self._details = summary(self.follower.hass, melding)
         self._trigger_event(melding.get("priority") or NO_PRIORITY, extra)
         self.async_write_ha_state()
 
@@ -63,7 +63,7 @@ class NieuweMelding(BirgirEntity, EventEntity):
             return
         for melding in self.follower.meldingen:
             if melding["code"] == self._code:
-                details = summary(melding)
+                details = summary(self.follower.hass, melding)
                 if details != self._details:
                     self._details = details
                     self.async_write_ha_state()

@@ -3,6 +3,9 @@
     "binary_sensor": {
       "inzet_actief": { "default": "mdi:bell-ring" }
     },
+    "button": {
+      "proefmelding": { "default": "mdi:bell-cog" }
+    },
     "event": {
       "melding": { "default": "mdi:bell-alert" }
     },

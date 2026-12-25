@@ -51,14 +51,17 @@ Per kazerne of filter een apparaat met:
 | **Inzet actief** | Aan tot tien minuten na een P1 of P2 |
 | **Dagen zonder incident**, **inzetten per voertuig** | Alleen bij een kazerne |
 | **Verbinding** | Of er meldingen binnen kunnen komen |
+| **Proefmelding** (knop) | Zet in gang wat je aan **Nieuwe melding** hing, zodat je lampen en stem kunt proberen |
 
 Testmeldingen worden niet getoond. Meldingen die je miste doordat de verbinding weg was, zie je alsnog, maar ze zetten niets in gang als ze ouder dan vijf minuten zijn.
+
+Een proefmelding blijft in je eigen Home Assistant. Hij noemt zichzelf overal een proef, ook als hij wordt voorgelezen, en komt niet in de lijst, op de kaart of bij **Inzet actief**. De blueprints laten hem altijd door, welke prioriteit, soort of afstand je ook koos; de stille uren gelden wel.
 
 ## De dashboardkaart
 
 Kies **Birgir** bij het toevoegen van een kaart. Een tik opent de melding in Birgir.
 
-- **Laatste uitruk**: de kaart, wat, waar en welke voertuigen.
+- **Laatste uitruk**: de kaart, wat, waar, hoe ver van huis en welke voertuigen.
 - **Lijst**: de laatste inzetten.
 - **Kazerne**: dagen zonder incident en de voertuigen. Bij een P1 of P2 wordt hij tien minuten lang het alarm.
 
@@ -84,6 +87,10 @@ geo_location_sources:
 | **Licht en stem bij een melding**: lampen meteen aan en daarna terug zoals ze stonden; voorlezen met de plek erbij, 's nachts stil, één keer per inzet | [Importeren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbirger-nl%2Fbirgir-homeassistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbirgir%2Flicht_en_stem.yaml) |
 | **Melding op je telefoon**: met kaart en een knop naar Birgir | [Importeren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbirger-nl%2Fbirgir-homeassistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbirgir%2Ftelefoon.yaml) |
 
+In beide kies je of alleen inzetten **dichtbij** meetellen (tot zoveel kilometer van huis) en welke **soorten inzet**. Bij licht en stem kan elke soort ook een eigen kleur krijgen.
+
+Had je een blueprint al? Een update van de integratie neemt hem niet mee. Open **Instellingen → Automatiseringen en scènes → Blueprints**, en kies in het menu van de blueprint **Importeer blueprint opnieuw**. Je automatiseringen blijven staan.
+
 ## Zelf een automatisering maken
 
 Gebruik **Nieuwe melding** als trigger. De plek komt vaak een paar seconden na de melding: dan wordt het attribuut `located` waar en staat de plek in `spoken`. De toestand verandert daarbij niet, dus je automatisering start één keer.
@@ -106,11 +113,18 @@ actions:
       message: "{{ state_attr(trigger.entity_id, 'spoken') }}"
 ```
 
-Handige attributen: `title`, `street`, `place`, `vehicles`, `priority` (`rea`, `high`, `med`, `low`), `service`, `url`, `image`, `first_of_incident`, `previous_priority`, `is_repositioning`.
+Handige attributen: `title`, `street`, `place`, `vehicles`, `priority` (`rea`, `high`, `med`, `low`), `service`, `url`, `image`, `first_of_incident`, `previous_priority`, `is_repositioning`, en:
+
+| Attribuut | Wat |
+|---|---|
+| `distance_km` | Afstand tot huis in kilometers, in een rechte lijn. Leeg zolang de plek niet bekend is |
+| `precise` | `false` als de plek een heel gebied is, zoals een dorp. De afstand is dan een schatting |
+| `soort`, `soort_name` | Waar een brandweermelding over gaat: `brand`, `oms` (automatische melding), `stof`, `verkeer`, `water`, `storm`, `dier`, `hulp` of `ambu` |
+| `is_test` | `true` bij een proefmelding |
 
 ## Privacy
 
-Birgir bewaart dat er een Home Assistant aan je account hangt en wanneer die voor het laatst actief was, en telt hoeveel er zijn en met welke versie. Welke lampen of speakers je gebruikt, blijft bij jou. Ontkoppelen kan op [birgir.nl/instellingen/home-assistant](https://birgir.nl/instellingen/home-assistant).
+Birgir bewaart dat er een Home Assistant aan je account hangt en wanneer die voor het laatst actief was, en telt hoeveel er zijn en met welke versie. Welke lampen of speakers je gebruikt en waar je woont, blijft bij jou: de afstand rekent je eigen Home Assistant uit. Ontkoppelen kan op [birgir.nl/instellingen/home-assistant](https://birgir.nl/instellingen/home-assistant).
 
 ## In English
 

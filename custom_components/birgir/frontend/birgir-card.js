@@ -16,6 +16,8 @@ const TEXT = {
     year: 'dit jaar',
     all: 'Alles in Birgir',
     offline: 'Geen verbinding met Birgir',
+    away: 'van huis',
+    about: 'ca.',
     form: 'Vorm',
     devices: 'Kazernes en filters',
     count: 'Aantal in de lijst',
@@ -34,6 +36,8 @@ const TEXT = {
     year: 'this year',
     all: 'All in Birgir',
     offline: 'No connection to Birgir',
+    away: 'from home',
+    about: 'approx.',
     form: 'Form',
     devices: 'Stations and filters',
     count: 'Number in the list',
@@ -53,6 +57,9 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c
 const href = (url) => (/^https?:\/\//.test(url ?? '') ? esc(url) : '');
 
 const where = (m) => [m.street, m.place].filter(Boolean).join(', ');
+
+/** An icon by name only: `mdi:fire`. */
+const icon = (m) => (/^mdi:[a-z0-9-]+$/.test(m.icon ?? '') ? `<ha-icon icon="${m.icon}" aria-hidden="true"></ha-icon>` : '');
 
 const badge = (m) =>
   m.priority_label ? `<span class="pr ${esc(m.priority)}">${esc(m.priority_label)}</span>` : '';
@@ -76,7 +83,9 @@ const STYLE = `
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .foot { margin-top: 12px; }
   .r { margin-left: auto; }
-  .title { font-size: 16px; font-weight: 500; }
+  .title { font-size: 16px; font-weight: 500; flex: 1; min-width: 0; }
+  .row > ha-icon, .item > ha-icon { color: var(--secondary-text-color); --mdc-icon-size: 20px; flex: none; }
+  .alarm .away { font-size: 15px; margin-top: 3px; }
   .sub { color: var(--secondary-text-color); font-size: 13px; line-height: 20px; }
   .pr { font-weight: 700; font-size: 12px; line-height: 20px; color: #fff; background: #546e7a; border-radius: 5px;
         padding: 0 7px; flex: none; }
@@ -188,6 +197,16 @@ class BirgirCard extends HTMLElement {
     return clock ? `${day} · ${time}` : day;
   }
 
+  /** "2,3 km van huis"; a pin that stands for a whole area gives no tenths. */
+  #away(m) {
+    if (typeof m.distance_km !== 'number') return '';
+    const t = textOf(this.#hass);
+    const km = m.precise ? m.distance_km : Math.max(1, Math.round(m.distance_km));
+    const digits = m.precise && m.distance_km < 10 ? 1 : 0;
+    const number = km.toLocaleString(this.#hass.locale?.language ?? 'nl', { maximumFractionDigits: digits });
+    return `${m.precise ? '' : `${t.about} `}${number} km ${t.away}`;
+  }
+
   #link(url, content, className = '') {
     const to = href(url);
     return to
@@ -202,8 +221,8 @@ class BirgirCard extends HTMLElement {
     return this.#link(
       m.url,
       `${image ? `<img class="map" src="${image}" alt="">` : ''}
-       <div class="pad"><div class="row">${badge(m)}<span class="title">${esc(m.title)}</span></div>
-       <div class="sub">${esc(where(m))}</div>
+       <div class="pad"><div class="row">${badge(m)}<span class="title">${esc(m.title)}</span>${icon(m)}</div>
+       <div class="sub">${esc([where(m), this.#away(m)].filter(Boolean).join(' · '))}</div>
        <div class="row foot">${chips(m)}<span class="sub r">${esc(this.#when(m, true))}</span></div></div>`,
     );
   }
@@ -214,8 +233,9 @@ class BirgirCard extends HTMLElement {
     const label = [m.priority_label, m.service_name].filter(Boolean).join(' · ');
     return this.#link(
       m.url,
-      `<div class="bar"><ha-icon icon="mdi:alarm-light"></ha-icon>${esc(label)}<span class="r" data-since></span></div>
+      `<div class="bar">${icon(m) || '<ha-icon icon="mdi:alarm-light"></ha-icon>'}${esc(label)}<span class="r" data-since></span></div>
        <div class="pad"><div class="what">${esc(m.title)}</div><div class="where">${esc(where(m))}</div>
+       <div class="sub away">${esc(this.#away(m))}</div>
        <div class="row foot">${chips(m, 12)}</div></div>
        ${image ? `<img class="map" src="${image}" alt="">` : ''}
        <div class="left"><i data-left></i></div>`,
@@ -228,7 +248,7 @@ class BirgirCard extends HTMLElement {
       .map((m) =>
         this.#link(
           m.url,
-          `${badge(m)}<div><div class="t">${esc(m.title)}</div><div class="sub">${esc(where(m))}</div></div>
+          `${icon(m)}${badge(m)}<div><div class="t">${esc(m.title)}</div><div class="sub">${esc(where(m))}</div></div>
            <span class="sub">${esc(this.#when(m, false))}</span>`,
           'item',
         ),

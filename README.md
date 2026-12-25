@@ -23,9 +23,17 @@ Je Home Assistant hoeft niet van buiten bereikbaar te zijn: hij opent zelf de ve
 
 ## Installeren
 
-1. HACS → menu rechtsboven → **Aangepaste repositories** → `https://github.com/birger-nl/birgir-homeassistant`, type **Integratie**.
+1. Open de repository in HACS:
+
+   [![Open de Birgir-repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=birger-nl&repository=birgir-homeassistant&category=integration)
+
+   Of zelf: HACS → menu rechtsboven → **Aangepaste repositories** → `https://github.com/birger-nl/birgir-homeassistant`, type **Integratie**.
 2. Installeer **Birgir P2000** en start Home Assistant opnieuw.
-3. **Instellingen → Apparaten en diensten → Integratie toevoegen → Birgir P2000**.
+3. Voeg de integratie toe:
+
+   [![Voeg de Birgir-integratie toe](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=birgir)
+
+   Of zelf: **Instellingen → Apparaten en diensten → Integratie toevoegen → Birgir P2000**.
 4. Je ziet een code. Open de link, controleer de code en tik op **Koppelen**. Je hebt een Birgir-account nodig: gratis en anoniem, zonder e-mail.
 5. Kies bij Birgir **Kazerne volgen** of **Filter volgen**. Herhaal dat voor elke kazerne.
 

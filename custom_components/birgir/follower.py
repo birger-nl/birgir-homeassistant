@@ -6,6 +6,7 @@ import asyncio
 import logging
 import random
 import time
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -23,6 +24,7 @@ from homeassistant.helpers.issue_registry import (
     async_delete_issue,
 )
 from homeassistant.util import dt as dt_util
+from homeassistant.util.location import distance
 
 from .api import (
     BirgirAuthError,
@@ -42,6 +44,7 @@ from .const import (
     PRIORITY_RANK,
     SIGNAL_MAX_AGE,
 )
+from .soort import icon, soort_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,7 +70,16 @@ def incident_key(melding: Melding) -> str:
     return melding.get("incident") or melding["code"]
 
 
-def summary(melding: Melding) -> dict[str, Any]:
+def distance_km(hass: HomeAssistant, melding: Melding) -> float | None:
+    """How far from home, as the crow flies; computed here, so Birgir never learns where home is."""
+    lat, lon = melding.get("latitude"), melding.get("longitude")
+    if lat is None or lon is None:
+        return None
+    meters = distance(hass.config.latitude, hass.config.longitude, lat, lon)
+    return None if meters is None else round(meters / 1000, 1)
+
+
+def summary(hass: HomeAssistant, melding: Melding) -> dict[str, Any]:
     """A melding as attributes: snake_case, and only what automations and the card use."""
     return {
         "code": melding["code"],
@@ -85,6 +97,10 @@ def summary(melding: Melding) -> dict[str, Any]:
         "region": melding.get("region"),
         "vehicles": melding.get("vehicles") or [],
         "soort": melding.get("soort"),
+        "soort_name": soort_name(melding),
+        "distance_km": distance_km(hass, melding),
+        "precise": melding.get("precise", False),
+        "is_test": melding.get("isTest", False),
         "is_repositioning": melding.get("isRepositioning", False),
         "located": melding.get("located", False),
         "url": melding["url"],
@@ -189,7 +205,10 @@ class Follower:
 
     def list_attributes(self) -> list[dict[str, Any]]:
         """The newest inzetten, for the card."""
-        return [summary(m) for m in self.inzetten[:LIST_LENGTH]]
+        return [
+            {**summary(self.hass, m), "icon": icon(m)}
+            for m in self.inzetten[:LIST_LENGTH]
+        ]
 
     @property
     def active(self) -> Melding | None:
@@ -351,6 +370,24 @@ class Follower:
             self._figures_later = async_call_later(
                 self.hass, FIGURES_DELAY, self._figures_due
             )
+
+    @callback
+    def try_out(self) -> None:
+        """Signal a melding of our own making: said to be one in every text, and shown nowhere."""
+        what = "Dit is een proef, geen echte melding."
+        proef: Melding = {
+            "code": f"proef-{uuid.uuid4().hex[:8]}",
+            "receivedAt": dt_util.utcnow().isoformat(),
+            "title": "Proefmelding",
+            "text": what,
+            "spoken": f"Proefmelding. {what}",
+            "priority": "high",
+            "isTest": True,
+            "located": True,
+            "url": self.url,
+        }
+        for signal in list(self._signals):
+            signal(proef, {"first_of_incident": True, "previous_priority": None})
 
     async def _figures_due(self, _now: datetime) -> None:
         self._figures_later = None

@@ -40,6 +40,45 @@ blueprint:
               value: low
             - label: Alle meldingen
               value: none
+    afstand:
+      name: Alleen dichtbij
+      description: >-
+        Hoogstens zoveel kilometer van huis, in een rechte lijn; 0 is overal. Het signaal wacht dan op de plek, meestal
+        een paar seconden. Een melding zonder plek telt niet mee.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.1
+          mode: box
+          unit_of_measurement: km
+    soorten:
+      name: Alleen deze soorten inzet
+      description: Niets gekozen is alles. Alleen brandweermeldingen hebben een soort.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Brand
+              value: brand
+            - label: Automatische melding
+              value: oms
+            - label: Gas en gevaarlijke stof
+              value: stof
+            - label: Verkeersongeval
+              value: verkeer
+            - label: Waterongeval
+              value: water
+            - label: Storm en wateroverlast
+              value: storm
+            - label: Dier
+              value: dier
+            - label: Technische hulp
+              value: hulp
+            - label: Ambulance-assistentie
+              value: ambu
 
 mode: parallel
 max: 10
@@ -52,9 +91,18 @@ triggers:
     not_to:
       - unavailable
       - unknown
+  # De plek van een melding die er al was. Alleen nodig bij een afstand: zonder plek is die niet bekend.
+  - trigger: state
+    id: plek
+    entity_id: !input meldingen
+    attribute: located
+    from: false
+    to: true
 
 variables:
   prioriteit: !input prioriteit
+  afstand: !input afstand
+  soorten: !input soorten
   rang: "{{ {'rea': 4, 'high': 3, 'med': 2, 'low': 1} }}"
   melding: "{{ trigger.to_state.attributes }}"
 
@@ -62,7 +110,19 @@ conditions:
   - condition: template
     value_template: >-
       {{ (now() - as_datetime(melding.received_at)).total_seconds() < 300
-         and rang.get(melding.priority, 0) >= rang.get(prioriteit, 0) }}
+         and (melding.is_test | default(false) or rang.get(melding.priority, 0) >= rang.get(prioriteit, 0)) }}
+  # Een proefmelding gaat altijd door: die is er om te horen en te zien wat er gebeurt.
+  - condition: template
+    value_template: >-
+      {{ melding.is_test | default(false) or not soorten or melding.soort in soorten }}
+  - condition: template
+    value_template: >-
+      {% if afstand | float(0) == 0 or melding.is_test | default(false) %}
+        {{ trigger.id != 'plek' }}
+      {% else %}
+        {{ (trigger.id != 'plek' or trigger.from_state.state == trigger.to_state.state)
+           and melding.located and melding.distance_km is number and melding.distance_km <= afstand | float }}
+      {% endif %}
 
 actions:
   - &stuur
@@ -70,7 +130,14 @@ actions:
     domain: mobile_app
     type: notify
     title: "{{ [melding.priority_label, melding.title] | select | join(' · ') }}"
-    message: "{{ [melding.street, melding.place] | select | join(', ') or melding.text }}"
+    message: >-
+      {% set waar = [melding.street, melding.place] | select | join(', ') or melding.text %}
+      {% if melding.distance_km is number %}
+        {% set ver = melding.distance_km if melding.precise else melding.distance_km | round(0, 'ceil') | int %}
+        {{ waar }} · {{ '' if melding.precise else 'ca. ' }}{{ ver | string | replace('.', ',') }} km van huis
+      {% else %}
+        {{ waar }}
+      {% endif %}
     data:
       # Dezelfde melding vervangt zichzelf, ook als twee gevolgde kazernes haar krijgen.
       tag: "birgir-{{ melding.code }}"

@@ -247,3 +247,51 @@ async def test_the_card_is_fetched_when_looked_at(hass, birgir, running) -> None
         shown = await async_get_image(hass, entity_id)
         assert (shown.content, shown.content_type) == (b"\xff\xd8jpeg", "image/jpeg")
     assert asked == ["https://birgir.nl/m/aaa111/kaart.png"]
+
+
+async def test_the_test_button(hass, birgir, running) -> None:
+    """Sets off the event, says that it is a test, and is shown nowhere."""
+    birgir.push(melding("aaa111"))
+    await until(lambda: find(hass, "event", "melding").state != "unknown")
+    before = find(hass, "event", "melding").state
+    asked = len(birgir.requests)
+    button = find(hass, "button", "proefmelding").entity_id
+    await hass.services.async_call(
+        "button", "press", {"entity_id": button}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+    event = find(hass, "event", "melding")
+    assert event.state != before
+    assert event.attributes["event_type"] == "high"
+    assert event.attributes["is_test"] is True
+    assert event.attributes["title"] == "Proefmelding"
+    assert event.attributes["spoken"].startswith("Proefmelding.")
+    assert event.attributes["distance_km"] is None
+    assert find(hass, "sensor", "laatste_melding").attributes["code"] == "aaa111"
+    assert len(hass.states.async_all("geo_location")) == 1
+    assert len(birgir.requests) == asked
+
+
+async def test_distance_and_soort(hass, birgir, running) -> None:
+    """From Home Assistant's own home, in kilometres; the soort by name and icon."""
+    hass.config.latitude, hass.config.longitude = 52.18, 6.07
+    birgir.push(melding("aaa111"))
+    await until(lambda: find(hass, "event", "melding").state != "unknown")
+    await hass.async_block_till_done()
+    event = find(hass, "event", "melding").attributes
+    assert event["distance_km"] == 1.1
+    assert event["precise"] is True
+    assert event["is_test"] is False
+    assert (event["soort"], event["soort_name"]) == ("verkeer", "Verkeersongeval")
+    last = find(hass, "sensor", "laatste_melding").attributes
+    assert last["icon"] == last["meldingen"][0]["icon"] == "mdi:car-emergency"
+
+    birgir.push(melding("bbb222", soort="onbekend", latitude=None, longitude=None))
+    await until(lambda: find(hass, "event", "melding").attributes["code"] == "bbb222")
+    event = find(hass, "event", "melding").attributes
+    assert event["distance_km"] is None
+    assert event["soort_name"] is None
+    await hass.async_block_till_done()
+    last = find(hass, "sensor", "laatste_melding").attributes
+    assert last["icon"] == "mdi:fire-truck"

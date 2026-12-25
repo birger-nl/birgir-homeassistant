@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import BirgirConfigEntry
 from .entity import BirgirEntity
 from .follower import Follower, summary
+from .soort import icon
 
 
 async def async_setup_entry(
@@ -71,11 +72,17 @@ class LaatsteMelding(BirgirEntity, SensorEntity):
         return last["title"][:255] if last else None
 
     @property
+    def icon(self) -> str | None:
+        """What it is about."""
+        last = self.follower.last
+        return icon(last) if last else None
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The melding, and the newest inzetten."""
         last = self.follower.last
         return {
-            **(summary(last) if last else {}),
+            **(summary(self.follower.hass, last) if last else {}),
             "meldingen": self.follower.list_attributes(),
             "birgir_url": self.follower.url,
         }

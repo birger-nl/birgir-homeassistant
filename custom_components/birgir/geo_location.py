@@ -14,22 +14,7 @@ from homeassistant.util import dt as dt_util
 from . import BirgirConfigEntry, BirgirData
 from .const import DOMAIN
 from .follower import Melding, incident_key, received_at, summary
-
-ICONS = {
-    "fire": "mdi:fire",
-    "ambulance": "mdi:ambulance",
-    "police": "mdi:police-badge",
-    "knrm": "mdi:ferry",
-}
-
-SOORT_ICONS = {
-    "verkeer": "mdi:car-emergency",
-    "water": "mdi:waves",
-    "storm": "mdi:weather-windy",
-    "dier": "mdi:paw",
-    "stof": "mdi:gas-cylinder",
-    "oms": "mdi:smoke-detector-variant-alert",
-}
+from .soort import icon
 
 
 async def async_setup_entry(
@@ -124,19 +109,22 @@ class Inzet(GeolocationEvent):
         )
         label = melding.get("priorityLabel")
         self._attr_name = f"{label} {melding['title']}" if label else melding["title"]
-        self._attr_icon = SOORT_ICONS.get(
-            melding.get("soort") or "",
-            ICONS.get(melding.get("service") or "", "mdi:alarm-light"),
-        )
+        self._attr_icon = icon(melding)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The melding, and which followed kazernes went."""
-        details = summary(self._melding)
-        for field in ("spoken", "located", "is_repositioning", "image"):
+        details = summary(self.hass, self._melding)
+        for field in (
+            "spoken",
+            "located",
+            "is_repositioning",
+            "is_test",
+            "image",
+            "distance_km",
+        ):
             details.pop(field)
         return {
             **details,
-            "precise": self._melding.get("precise", False),
             "followed": self._followed,
         }

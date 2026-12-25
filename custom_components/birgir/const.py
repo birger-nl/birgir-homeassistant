@@ -11,6 +11,7 @@ SCOPE = "birgir.home-assistant offline_access"
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
     Platform.EVENT,
     Platform.GEO_LOCATION,
     Platform.IMAGE,

@@ -101,6 +101,11 @@
         "name": "Verbinding"
       }
     },
+    "button": {
+      "proefmelding": {
+        "name": "Proefmelding"
+      }
+    },
     "event": {
       "melding": {
         "name": "Nieuwe melding",

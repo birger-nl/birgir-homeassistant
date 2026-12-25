@@ -101,6 +101,11 @@
         "name": "Connection"
       }
     },
+    "button": {
+      "proefmelding": {
+        "name": "Test call"
+      }
+    },
     "event": {
       "melding": {
         "name": "New call",

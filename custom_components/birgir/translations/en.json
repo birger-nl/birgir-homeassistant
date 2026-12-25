@@ -1,0 +1,143 @@
+{
+  "config": {
+    "step": {
+      "reauth_confirm": {
+        "title": "Link again",
+        "description": "The link with Birgir has ended: unlinked in Birgir, or not used for 90 days. Continue for a new code."
+      },
+      "expired": {
+        "title": "The code has expired",
+        "description": "The code was not approved in time. Continue for a new one."
+      }
+    },
+    "progress": {
+      "approve": "Open [{page}]({url}) and tap Koppelen. Check that it shows this code:\n\n# {code}\n\nYou need a Birgir account. It is free and anonymous: no email needed."
+    },
+    "error": {
+      "cannot_connect": "Birgir cannot be reached."
+    },
+    "abort": {
+      "cannot_connect": "Birgir cannot be reached. Try again in a moment.",
+      "reauth_successful": "Linked again."
+    },
+    "create_entry": {
+      "follow": "Linked. Now choose \"Follow a station\" or \"Follow a filter\" at Birgir. You can follow up to ten."
+    }
+  },
+  "config_subentries": {
+    "kazerne": {
+      "initiate_flow": {
+        "user": "Follow a station"
+      },
+      "entry_type": "Station",
+      "step": {
+        "user": {
+          "title": "Find a station",
+          "description": "Search by town or name. Ambulance, police and KNRM posts too.",
+          "data": {
+            "query": "Town or name"
+          }
+        },
+        "pick": {
+          "title": "Which station?",
+          "data": {
+            "kazerne": "Station"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Birgir cannot be reached.",
+        "nothing_found": "Nothing found. Try only the town."
+      },
+      "abort": {
+        "cannot_connect": "Birgir cannot be reached. Try again in a moment.",
+        "already_configured": "You already follow this one.",
+        "not_loaded": "Birgir has not started yet. Try again in a moment.",
+        "too_many": "You already follow ten, the most there can be."
+      }
+    },
+    "filter": {
+      "initiate_flow": {
+        "user": "Follow a filter"
+      },
+      "entry_type": "Filter",
+      "step": {
+        "user": {
+          "title": "Which filter?",
+          "description": "The filters you saved in Birgir.",
+          "data": {
+            "filter": "Filter"
+          }
+        }
+      },
+      "abort": {
+        "cannot_connect": "Birgir cannot be reached. Try again in a moment.",
+        "already_configured": "You already follow this one.",
+        "not_loaded": "Birgir has not started yet. Try again in a moment.",
+        "too_many": "You already follow ten, the most there can be.",
+        "no_filters": "There is no filter to follow. Save one in Birgir first."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "map_days": "Days on the map"
+        },
+        "data_description": {
+          "map_days": "How long an incident stays as a pin on Home Assistant's map."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "inzet_actief": {
+        "name": "Incident active"
+      },
+      "verbinding": {
+        "name": "Connection"
+      }
+    },
+    "event": {
+      "melding": {
+        "name": "New call",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "rea": "Resuscitation",
+              "high": "High (P1, A1)",
+              "med": "Medium (P2, A2)",
+              "low": "Low (P3, B)",
+              "none": "No priority"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "kaart": {
+        "name": "Map"
+      }
+    },
+    "sensor": {
+      "laatste_melding": {
+        "name": "Latest call"
+      },
+      "dagen_zonder_incident": {
+        "name": "Days without incident"
+      },
+      "voertuig": {
+        "name": "{number} this year"
+      }
+    }
+  },
+  "issues": {
+    "gone": {
+      "title": "{name} no longer exists in Birgir",
+      "description": "Birgir no longer knows this station or filter, so no calls come in. Remove {name} from the Birgir integration, or add it again."
+    }
+  }
+}

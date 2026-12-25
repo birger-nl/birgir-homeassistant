@@ -1,0 +1,14 @@
+{
+  "domain": "birgir",
+  "name": "Birgir P2000",
+  "codeowners": ["@birger-nl"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "after_dependencies": ["frontend"],
+  "documentation": "https://github.com/birger-nl/birgir-homeassistant",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/birger-nl/birgir-homeassistant/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

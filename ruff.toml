@@ -1,0 +1,5 @@
+target-version = "py314"
+
+[lint]
+select = ["B", "E", "F", "I", "RUF", "SIM", "UP"]
+ignore = ["E501"]

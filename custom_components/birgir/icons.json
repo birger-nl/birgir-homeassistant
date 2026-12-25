@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "inzet_actief": { "default": "mdi:bell-ring" }
+    },
+    "event": {
+      "melding": { "default": "mdi:bell-alert" }
+    },
+    "image": {
+      "kaart": { "default": "mdi:map-marker" }
+    },
+    "sensor": {
+      "dagen_zonder_incident": { "default": "mdi:calendar-check" },
+      "laatste_melding": { "default": "mdi:message-text" },
+      "voertuig": { "default": "mdi:fire-truck" }
+    }
+  }
+}

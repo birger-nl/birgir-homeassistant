@@ -1,0 +1,6 @@
+# Home Assistant's own test kit; its version decides which Home Assistant the tests run on.
+pytest-homeassistant-custom-component==0.13.375
+pytest-timeout
+ruff
+# The version Home Assistant 2026.10.4 pins; a newer one breaks its test kit.
+habluetooth==7.1.2

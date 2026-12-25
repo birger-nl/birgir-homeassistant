@@ -1,0 +1,143 @@
+{
+  "config": {
+    "step": {
+      "reauth_confirm": {
+        "title": "Opnieuw koppelen",
+        "description": "De koppeling met Birgir werkt niet meer: ontkoppeld in Birgir, of 90 dagen niet gebruikt. Ga door voor een nieuwe code."
+      },
+      "expired": {
+        "title": "De code is verlopen",
+        "description": "De code is niet op tijd goedgekeurd. Ga door voor een nieuwe."
+      }
+    },
+    "progress": {
+      "approve": "Open [{page}]({url}) en tik daar op Koppelen. Controleer dat er deze code staat:\n\n# {code}\n\nJe hebt een Birgir-account nodig. Dat is gratis en anoniem: geen e-mail nodig."
+    },
+    "error": {
+      "cannot_connect": "Birgir is niet bereikbaar."
+    },
+    "abort": {
+      "cannot_connect": "Birgir is niet bereikbaar. Probeer het zo nog eens.",
+      "reauth_successful": "Weer gekoppeld."
+    },
+    "create_entry": {
+      "follow": "Gekoppeld. Kies nu bij Birgir \"Kazerne volgen\" of \"Filter volgen\". Je kunt er tot tien volgen."
+    }
+  },
+  "config_subentries": {
+    "kazerne": {
+      "initiate_flow": {
+        "user": "Kazerne volgen"
+      },
+      "entry_type": "Kazerne",
+      "step": {
+        "user": {
+          "title": "Kazerne zoeken",
+          "description": "Zoek op plaats of naam. Ook posten van ambulance, politie en KNRM.",
+          "data": {
+            "query": "Plaats of naam"
+          }
+        },
+        "pick": {
+          "title": "Welke kazerne?",
+          "data": {
+            "kazerne": "Kazerne"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Birgir is niet bereikbaar.",
+        "nothing_found": "Niets gevonden. Probeer alleen de plaats."
+      },
+      "abort": {
+        "cannot_connect": "Birgir is niet bereikbaar. Probeer het zo nog eens.",
+        "already_configured": "Deze volg je al.",
+        "not_loaded": "Birgir is nog niet gestart. Probeer het zo nog eens.",
+        "too_many": "Je volgt er al tien, het hoogste aantal."
+      }
+    },
+    "filter": {
+      "initiate_flow": {
+        "user": "Filter volgen"
+      },
+      "entry_type": "Filter",
+      "step": {
+        "user": {
+          "title": "Welk filter?",
+          "description": "De filters die je in Birgir hebt bewaard.",
+          "data": {
+            "filter": "Filter"
+          }
+        }
+      },
+      "abort": {
+        "cannot_connect": "Birgir is niet bereikbaar. Probeer het zo nog eens.",
+        "already_configured": "Deze volg je al.",
+        "not_loaded": "Birgir is nog niet gestart. Probeer het zo nog eens.",
+        "too_many": "Je volgt er al tien, het hoogste aantal.",
+        "no_filters": "Er is geen filter om te volgen. Bewaar er eerst een in Birgir."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen",
+        "data": {
+          "map_days": "Dagen op de kaart"
+        },
+        "data_description": {
+          "map_days": "Zo lang blijft een inzet als speld op de kaart van Home Assistant staan."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "inzet_actief": {
+        "name": "Inzet actief"
+      },
+      "verbinding": {
+        "name": "Verbinding"
+      }
+    },
+    "event": {
+      "melding": {
+        "name": "Nieuwe melding",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "rea": "Reanimatie",
+              "high": "Hoog (P1, A1)",
+              "med": "Middel (P2, A2)",
+              "low": "Laag (P3, B)",
+              "none": "Zonder prioriteit"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "kaart": {
+        "name": "Kaart"
+      }
+    },
+    "sensor": {
+      "laatste_melding": {
+        "name": "Laatste melding"
+      },
+      "dagen_zonder_incident": {
+        "name": "Dagen zonder incident"
+      },
+      "voertuig": {
+        "name": "{number} dit jaar"
+      }
+    }
+  },
+  "issues": {
+    "gone": {
+      "title": "{name} bestaat niet meer in Birgir",
+      "description": "Birgir kent deze kazerne of dit filter niet meer, dus er komen geen meldingen binnen. Verwijder {name} bij de Birgir-integratie, of voeg hem opnieuw toe."
+    }
+  }
+}

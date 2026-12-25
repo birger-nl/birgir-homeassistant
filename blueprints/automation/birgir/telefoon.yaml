@@ -1,0 +1,95 @@
+blueprint:
+  name: "Birgir: melding op je telefoon"
+  description: >-
+    Een notificatie van de Home Assistant-app met de kaart; een tik opent de melding in Birgir. Komt de plek even later,
+    dan wordt dezelfde notificatie bijgewerkt.
+  domain: automation
+  author: Birgir
+  source_url: https://github.com/birger-nl/birgir-homeassistant/blob/main/blueprints/automation/birgir/telefoon.yaml
+  homeassistant:
+    min_version: 2026.3.0
+  input:
+    meldingen:
+      name: Bij welke meldingen
+      description: "\"Nieuwe melding\" van een of meer kazernes of filters."
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: birgir
+              domain: event
+    telefoon:
+      name: Telefoon
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    prioriteit:
+      name: Minimale prioriteit
+      default: none
+      selector:
+        select:
+          options:
+            - label: Alleen reanimatie
+              value: rea
+            - label: P1 (en A1)
+              value: high
+            - label: P2 en hoger
+              value: med
+            - label: P3 en hoger
+              value: low
+            - label: Alle meldingen
+              value: none
+
+mode: parallel
+max: 10
+
+triggers:
+  - trigger: state
+    entity_id: !input meldingen
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+variables:
+  prioriteit: !input prioriteit
+  rang: "{{ {'rea': 4, 'high': 3, 'med': 2, 'low': 1} }}"
+  melding: "{{ trigger.to_state.attributes }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ (now() - as_datetime(melding.received_at)).total_seconds() < 300
+         and rang.get(melding.priority, 0) >= rang.get(prioriteit, 0) }}
+
+actions:
+  - &stuur
+    device_id: !input telefoon
+    domain: mobile_app
+    type: notify
+    title: "{{ [melding.priority_label, melding.title] | select | join(' · ') }}"
+    message: "{{ [melding.street, melding.place] | select | join(', ') or melding.text }}"
+    data:
+      # Dezelfde melding vervangt zichzelf, ook als twee gevolgde kazernes haar krijgen.
+      tag: "birgir-{{ melding.code }}"
+      group: birgir
+      url: "{{ melding.url }}"
+      clickAction: "{{ melding.url }}"
+      image: "{{ melding.image or '' }}"
+      actions:
+        - action: URI
+          title: Bekijk in Birgir
+          uri: "{{ melding.url }}"
+  - condition: template
+    value_template: "{{ not melding.located }}"
+  - wait_template: "{{ state_attr(trigger.entity_id, 'located') and state_attr(trigger.entity_id, 'code') == melding.code }}"
+    timeout:
+      seconds: 60
+    continue_on_timeout: false
+  - variables:
+      melding: "{{ states[trigger.entity_id].attributes }}"
+  - condition: template
+    value_template: "{{ melding.place is not none }}"
+  - *stuur

@@ -1,0 +1,243 @@
+blueprint:
+  name: "Birgir: licht en stem bij een melding"
+  description: >-
+    Lampen aan en de melding voorlezen. De lampen gaan meteen aan; de stem wacht hooguit een paar seconden op de plek.
+    Birgir is geen officiële alarmering: vertrouw voor een uitruk altijd op je pager.
+  domain: automation
+  author: Birgir
+  source_url: https://github.com/birger-nl/birgir-homeassistant/blob/main/blueprints/automation/birgir/licht_en_stem.yaml
+  homeassistant:
+    min_version: 2026.3.0
+  input:
+    meldingen:
+      name: Bij welke meldingen
+      description: "\"Nieuwe melding\" van een of meer kazernes of filters."
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: birgir
+              domain: event
+    prioriteit:
+      name: Minimale prioriteit
+      default: high
+      selector:
+        select:
+          options:
+            - label: Alleen reanimatie
+              value: rea
+            - label: P1 (en A1)
+              value: high
+            - label: P2 en hoger
+              value: med
+            - label: P3 en hoger
+              value: low
+            - label: Alle meldingen
+              value: none
+    per_inzet:
+      name: Eén keer per inzet
+      description: Een vervolgmelding zwijgt, tenzij de inzet nu pas de gekozen prioriteit haalt.
+      default: true
+      selector:
+        boolean:
+    licht:
+      name: Licht
+      icon: mdi:lightbulb
+      input:
+        lampen:
+          name: Lampen
+          description: Gaan daarna terug naar hoe ze stonden.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: light
+        kleur:
+          name: Kleur
+          description: Voor lampen die kleur kunnen.
+          default: [255, 40, 20]
+          selector:
+            color_rgb:
+        helderheid:
+          name: Helderheid
+          default: 100
+          selector:
+            number:
+              min: 1
+              max: 100
+              unit_of_measurement: "%"
+        duur:
+          name: Hoelang
+          default: 60
+          selector:
+            number:
+              min: 5
+              max: 600
+              unit_of_measurement: s
+    stem:
+      name: Stem
+      icon: mdi:volume-high
+      input:
+        satellieten:
+          name: Voorlezen op spraakassistenten
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: assist_satellite
+        speakers:
+          name: Voorlezen op speakers
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: media_player
+        tts:
+          name: Stem voor de speakers
+          description: Alleen nodig als je hierboven speakers koos.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: tts
+        stil:
+          name: "'s Nachts stil"
+          description: De lampen gaan wel aan.
+          default: true
+          selector:
+            boolean:
+        stil_van:
+          name: Stil vanaf
+          default: "23:00:00"
+          selector:
+            time:
+        stil_tot:
+          name: Stil tot
+          default: "07:00:00"
+          selector:
+            time:
+
+mode: restart
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input meldingen
+    # Na een herstart krijgt de entiteit zijn oude toestand terug: dat is geen melding.
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+variables:
+  meldingen: !input meldingen
+  prioriteit: !input prioriteit
+  per_inzet: !input per_inzet
+  lampen: !input lampen
+  satellieten: !input satellieten
+  speakers: !input speakers
+  tts: !input tts
+  stil: !input stil
+  stil_van: !input stil_van
+  stil_tot: !input stil_tot
+  rang: "{{ {'rea': 4, 'high': 3, 'med': 2, 'low': 1} }}"
+  melding: "{{ trigger.to_state.attributes }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ not melding.is_repositioning
+         and (now() - as_datetime(melding.received_at)).total_seconds() < 300
+         and rang.get(melding.priority, 0) >= rang.get(prioriteit, 0) }}
+  - condition: template
+    value_template: >-
+      {{ not per_inzet or melding.first_of_incident
+         or rang.get(melding.previous_priority, 0) < rang.get(prioriteit, 0) }}
+  # Dezelfde inzet bij twee gevolgde kazernes: alleen de eerste geeft een signaal.
+  - condition: template
+    value_template: >-
+      {% set ns = namespace(dubbel=false) %}
+      {% for e in expand(meldingen) if per_inzet and e.entity_id != trigger.entity_id
+           and melding.incident and e.attributes.incident == melding.incident
+           and rang.get(e.attributes.priority, 0) >= rang.get(prioriteit, 0) %}
+        {% if (e.state, e.entity_id) < (trigger.to_state.state, trigger.entity_id) %}
+          {% set ns.dubbel = true %}
+        {% endif %}
+      {% endfor %}
+      {{ not ns.dubbel }}
+
+actions:
+  - variables:
+      terug: "birgir_{{ this.attributes.id | default(this.entity_id) | slugify }}"
+      stilte: >-
+        {% set nu = now().strftime('%H:%M:%S') %}
+        {{ stil and ((stil_van <= nu or nu < stil_tot) if stil_van > stil_tot else (stil_van <= nu < stil_tot)) }}
+  - parallel:
+      - if: "{{ lampen | count > 0 }}"
+        then:
+          # Een tweede melding tijdens de eerste mag niet het alarmlicht zelf als "hoe het stond" onthouden.
+          - if: "{{ states('scene.' ~ terug) in ['unknown', 'unavailable'] and expand('scene.' ~ terug) | count == 0 }}"
+            then:
+              - action: scene.create
+                data:
+                  scene_id: "{{ terug }}"
+                  snapshot_entities: "{{ lampen }}"
+          - repeat:
+              for_each: "{{ lampen }}"
+              sequence:
+                - if: "{{ state_attr(repeat.item, 'supported_color_modes') | default([], true) | select('in', ['hs', 'xy', 'rgb', 'rgbw', 'rgbww']) | list | count > 0 }}"
+                  then:
+                    - action: light.turn_on
+                      target:
+                        entity_id: "{{ repeat.item }}"
+                      data:
+                        rgb_color: !input kleur
+                        brightness_pct: !input helderheid
+                        transition: 0
+                  else:
+                    - action: light.turn_on
+                      target:
+                        entity_id: "{{ repeat.item }}"
+                      data:
+                        brightness_pct: !input helderheid
+          - delay:
+              seconds: !input duur
+          - action: scene.turn_on
+            target:
+              entity_id: "{{ 'scene.' ~ terug }}"
+          - action: scene.delete
+            target:
+              entity_id: "{{ 'scene.' ~ terug }}"
+      - if: "{{ not stilte and (satellieten | count + speakers | count) > 0 }}"
+        then:
+          - wait_template: >-
+              {{ state_attr(trigger.entity_id, 'located') or state_attr(trigger.entity_id, 'code') != melding.code }}
+            timeout:
+              seconds: 8
+            continue_on_timeout: true
+          - variables:
+              zin: >-
+                {{ state_attr(trigger.entity_id, 'spoken')
+                   if state_attr(trigger.entity_id, 'code') == melding.code else melding.spoken }}
+          - parallel:
+              - if: "{{ satellieten | count > 0 }}"
+                then:
+                  - action: assist_satellite.announce
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ satellieten }}"
+                    data:
+                      message: "{{ zin }}"
+              - if: "{{ speakers | count > 0 and tts | count > 0 }}"
+                then:
+                  - action: tts.speak
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ tts }}"
+                    data:
+                      media_player_entity_id: "{{ speakers }}"
+                      message: "{{ zin }}"

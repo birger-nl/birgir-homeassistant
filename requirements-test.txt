@@ -4,3 +4,5 @@ pytest-timeout
 ruff
 # The version Home Assistant 2026.10.4 pins; a newer one breaks its test kit.
 habluetooth==7.1.2
+# mobile_app (the phone blueprint) loads the camera component, which needs this.
+PyTurboJPEG==1.8.3
